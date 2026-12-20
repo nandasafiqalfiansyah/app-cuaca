@@ -2,6 +2,7 @@ package com.example.data.network
 
 import com.example.data.model.AlertsResponse
 import com.example.data.model.CitiesResponse
+import com.example.data.model.EarthquakeSummaryResponse
 import com.example.data.model.WeatherForecastResponse
 import retrofit2.http.GET
 import retrofit2.http.Query
@@ -27,4 +28,7 @@ interface QuakemonApiService {
         @Query("lat") lat: Double? = null,
         @Query("lon") lon: Double? = null
     ): AlertsResponse
+
+    @GET("api/earthquakes/summary")
+    suspend fun getEarthquakeSummary(): EarthquakeSummaryResponse
 }

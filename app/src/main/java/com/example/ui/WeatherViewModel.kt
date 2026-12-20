@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.AlertsData
 import com.example.data.model.CityItem
+import com.example.data.model.EarthquakeSummaryData
 import com.example.data.model.SavedCity
 import com.example.data.model.WeatherForecastData
 import com.example.data.repository.WeatherRepository
@@ -24,12 +25,22 @@ sealed interface UiLoadState<out T> {
     data class Error(val message: String) : UiLoadState<Nothing>
 }
 
+data class PendingAlertNotification(
+    val dedupKey: String,
+    val title: String,
+    val body: String,
+    val isEarthquake: Boolean
+)
+
 data class WeatherUiState(
     val selectedCity: SavedCity = SavedCity.DEFAULT_JAKARTA,
     val savedCities: List<SavedCity> = emptyList(),
     val presetCities: List<CityItem> = emptyList(),
     val forecastState: UiLoadState<WeatherForecastData> = UiLoadState.Loading,
     val alertsState: UiLoadState<AlertsData> = UiLoadState.Loading,
+    val earthquakeState: UiLoadState<EarthquakeSummaryData> = UiLoadState.Loading,
+    val alertsNotificationEnabled: Boolean = false,
+    val pendingNotification: PendingAlertNotification? = null,
     val searchQuery: String = "",
     val searchResults: List<CityItem> = emptyList(),
     val isSearching: Boolean = false,
@@ -48,16 +59,27 @@ class WeatherViewModel(
 
     private var searchJob: Job? = null
     private var fetchJob: Job? = null
+    private var lastNotifiedKey: String = ""
 
     init {
-        observeSavedCities()
+        observePreferences()
         initializeData()
     }
 
-    private fun observeSavedCities() {
+    private fun observePreferences() {
         viewModelScope.launch {
             repository.savedCitiesFlow.collect { saved ->
                 _uiState.update { it.copy(savedCities = saved) }
+            }
+        }
+        viewModelScope.launch {
+            repository.alertsNotificationEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(alertsNotificationEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            repository.lastNotifiedAlertKeyFlow.collect { key ->
+                lastNotifiedKey = key
             }
         }
     }
@@ -66,7 +88,7 @@ class WeatherViewModel(
         viewModelScope.launch {
             val initialCity = repository.selectedCityFlow.first()
             _uiState.update { it.copy(selectedCity = initialCity) }
-            loadWeatherAndAlerts(initialCity, isRefresh = false)
+            loadAllData(initialCity, isRefresh = false)
             loadPresetCities()
         }
     }
@@ -81,9 +103,37 @@ class WeatherViewModel(
 
     fun refresh() {
         val currentCity = _uiState.value.selectedCity
-        loadWeatherAndAlerts(currentCity, isRefresh = true)
+        loadAllData(currentCity, isRefresh = true)
         if (_uiState.value.presetCities.isEmpty()) {
             loadPresetCities()
+        }
+    }
+
+    fun refreshEarthquakes() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true) }
+            val result = repository.fetchEarthquakeSummary()
+            _uiState.update { state ->
+                val updated = result.fold(
+                    onSuccess = { UiLoadState.Success(it) },
+                    onFailure = { err ->
+                        if (state.earthquakeState is UiLoadState.Success) {
+                            state.earthquakeState
+                        } else {
+                            UiLoadState.Error(err.localizedMessage ?: "Gagal memuat data gempa BMKG.")
+                        }
+                    }
+                )
+                state.copy(
+                    isRefreshing = false,
+                    earthquakeState = updated,
+                    snackbarMessage = if (result.isFailure) {
+                        "Gagal memperbarui data gempa. Periksa koneksi internet."
+                    } else {
+                        state.snackbarMessage
+                    }
+                )
+            }
         }
     }
 
@@ -98,7 +148,7 @@ class WeatherViewModel(
                     searchError = null
                 )
             }
-            loadWeatherAndAlerts(city, isRefresh = false)
+            loadAllData(city, isRefresh = false)
         }
     }
 
@@ -125,6 +175,26 @@ class WeatherViewModel(
     fun toggleSavedCity(city: SavedCity) {
         viewModelScope.launch {
             repository.toggleSavedCity(city)
+        }
+    }
+
+    fun setAlertsNotificationEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAlertsNotificationEnabled(enabled)
+            if (enabled) {
+                evaluateAutoNotification((_uiState.value.alertsState as? UiLoadState.Success)?.data)
+            }
+        }
+    }
+
+    fun consumePendingNotification(markPersisted: Boolean) {
+        val pending = _uiState.value.pendingNotification ?: return
+        _uiState.update { it.copy(pendingNotification = null) }
+        if (markPersisted) {
+            lastNotifiedKey = pending.dedupKey
+            viewModelScope.launch {
+                repository.setLastNotifiedAlertKey(pending.dedupKey)
+            }
         }
     }
 
@@ -179,7 +249,7 @@ class WeatherViewModel(
         _uiState.update { it.copy(snackbarMessage = null) }
     }
 
-    private fun loadWeatherAndAlerts(city: SavedCity, isRefresh: Boolean) {
+    private fun loadAllData(city: SavedCity, isRefresh: Boolean) {
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
             _uiState.update { state ->
@@ -194,15 +264,22 @@ class WeatherViewModel(
                         state.alertsState
                     } else {
                         UiLoadState.Loading
+                    },
+                    earthquakeState = if (isRefresh && state.earthquakeState is UiLoadState.Success) {
+                        state.earthquakeState
+                    } else {
+                        UiLoadState.Loading
                     }
                 )
             }
 
             val forecastDeferred = async { repository.fetchForecast(city) }
             val alertsDeferred = async { repository.fetchAlerts(city) }
+            val quakeDeferred = async { repository.fetchEarthquakeSummary() }
 
             val forecastResult = forecastDeferred.await()
             val alertsResult = alertsDeferred.await()
+            val quakeResult = quakeDeferred.await()
 
             _uiState.update { state ->
                 val updatedForecast = forecastResult.fold(
@@ -229,9 +306,21 @@ class WeatherViewModel(
                         }
                     }
                 )
+                val updatedQuake = quakeResult.fold(
+                    onSuccess = { UiLoadState.Success(it) },
+                    onFailure = { err ->
+                        if (isRefresh && state.earthquakeState is UiLoadState.Success) {
+                            state.earthquakeState
+                        } else {
+                            UiLoadState.Error(
+                                err.localizedMessage ?: "Tidak dapat memuat data gempa BMKG."
+                            )
+                        }
+                    }
+                )
 
                 val refreshErrorMsg = if (isRefresh && forecastResult.isFailure) {
-                    "Gagal memperbarui cuaca. Periksa koneksi internet."
+                    "Gagal memperbarui data. Periksa koneksi internet."
                 } else {
                     state.snackbarMessage
                 }
@@ -240,9 +329,41 @@ class WeatherViewModel(
                     isRefreshing = false,
                     forecastState = updatedForecast,
                     alertsState = updatedAlerts,
+                    earthquakeState = updatedQuake,
                     snackbarMessage = refreshErrorMsg
                 )
             }
+
+            alertsResult.onSuccess { alertsData ->
+                evaluateAutoNotification(alertsData)
+            }
+        }
+    }
+
+    private fun evaluateAutoNotification(alertsData: AlertsData?) {
+        if (!_uiState.value.alertsNotificationEnabled || alertsData == null) return
+
+        val weatherAlert = alertsData.weatherAlert
+        val quakeAlert = alertsData.earthquakeAlert
+
+        val candidate: PendingAlertNotification? = when {
+            weatherAlert != null -> PendingAlertNotification(
+                dedupKey = "weather_${weatherAlert.displayTitle}_${weatherAlert.dateTime.orEmpty()}",
+                title = weatherAlert.displayTitle,
+                body = weatherAlert.displayBody,
+                isEarthquake = false
+            )
+            quakeAlert != null -> PendingAlertNotification(
+                dedupKey = "quake_${quakeAlert.dateTime.orEmpty()}_${quakeAlert.magnitude.orEmpty()}",
+                title = quakeAlert.title ?: "Peringatan Gempa BMKG",
+                body = quakeAlert.body ?: "Terdeteksi gempa bumi terkini di wilayah Indonesia.",
+                isEarthquake = true
+            )
+            else -> null
+        }
+
+        if (candidate != null && candidate.dedupKey != lastNotifiedKey) {
+            _uiState.update { it.copy(pendingNotification = candidate) }
         }
     }
 }

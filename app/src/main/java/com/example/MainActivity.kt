@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -26,9 +27,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -64,11 +67,13 @@ import com.example.data.network.NetworkModule
 import com.example.data.preferences.WeatherPreferences
 import com.example.data.repository.WeatherRepository
 import com.example.ui.UiLoadState
+import com.example.ui.WeatherUiState
 import com.example.ui.WeatherViewModel
 import com.example.ui.WeatherViewModelFactory
 import com.example.ui.components.DynamicSkyBackground
 import com.example.ui.screens.AlertsScreen
 import com.example.ui.screens.CitiesScreen
+import com.example.ui.screens.GempaScreen
 import com.example.ui.screens.WeatherDashboardScreen
 import com.example.ui.theme.AccentAlertCoral
 import com.example.ui.theme.AccentCyanMist
@@ -77,6 +82,7 @@ import com.example.ui.theme.SkyMidnight
 import com.example.ui.theme.TextMutedLight
 import com.example.ui.theme.TextPrimaryLight
 import com.example.ui.theme.resolveSkyAtmosphere
+import com.example.util.AlertNotificationHelper
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -88,13 +94,14 @@ private enum class AwanTab(
     val unselectedIcon: ImageVector
 ) {
     WEATHER("weather", R.string.nav_weather, Icons.Rounded.WbSunny, Icons.Outlined.WbSunny),
-    CITIES("cities", R.string.nav_cities, Icons.Rounded.LocationCity, Icons.Outlined.LocationCity),
+    GEMPA("gempa", R.string.nav_quake, Icons.Rounded.Sensors, Icons.Outlined.Sensors),
     ALERTS(
         "alerts",
         R.string.nav_alerts,
         Icons.Rounded.NotificationsActive,
         Icons.Outlined.NotificationsActive
-    )
+    ),
+    CITIES("cities", R.string.nav_cities, Icons.Rounded.LocationCity, Icons.Outlined.LocationCity)
 }
 
 class MainActivity : ComponentActivity() {
@@ -104,6 +111,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
+        AlertNotificationHelper.ensureChannel(applicationContext)
 
         val preferences = WeatherPreferences(applicationContext, NetworkModule.moshi)
         val repository = WeatherRepository(NetworkModule.apiService, preferences)
@@ -122,6 +130,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
     val context = LocalContext.current
     var activeTab by rememberSaveable { mutableStateOf(AwanTab.WEATHER) }
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingManualSummaryNotif by remember { mutableStateOf(false) }
 
     val forecastData = (uiState.forecastState as? UiLoadState.Success)?.data
     val atmosphere = remember(forecastData?.current?.icon, forecastData?.current?.isDay) {
@@ -131,15 +140,97 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
         )
     }
 
-    val hasActiveWeatherAlert = remember(uiState.forecastState, uiState.alertsState) {
+    val hasActiveAlert = remember(uiState.forecastState, uiState.alertsState) {
         val fromForecast = (uiState.forecastState as? UiLoadState.Success)?.data?.alert != null
-        val fromAlerts = (uiState.alertsState as? UiLoadState.Success)?.data?.weatherAlert != null
-        fromForecast || fromAlerts
+        val alertsData = (uiState.alertsState as? UiLoadState.Success)?.data
+        fromForecast || alertsData?.weatherAlert != null || alertsData?.earthquakeAlert != null
     }
 
     val myLocationLabel = stringResource(R.string.label_my_location)
     val gpsDeniedMsg = stringResource(R.string.gps_permission_denied)
     val gpsUnavailableMsg = stringResource(R.string.gps_unavailable)
+    val notifSentMsg = stringResource(R.string.alert_notif_sent)
+    val notifDeniedMsg = stringResource(R.string.alert_notif_denied)
+
+    val dispatchSummaryNotification: () -> Unit = remember(context, uiState, notifSentMsg, notifDeniedMsg) {
+        {
+            val alertsData = (uiState.alertsState as? UiLoadState.Success)?.data
+            val weatherAlert = alertsData?.weatherAlert
+            val quakeAlert = alertsData?.earthquakeAlert
+            val posted = when {
+                weatherAlert != null -> AlertNotificationHelper.postWeatherAlert(
+                    context = context,
+                    title = weatherAlert.displayTitle,
+                    body = weatherAlert.displayBody
+                )
+                quakeAlert != null -> AlertNotificationHelper.postEarthquakeAlert(
+                    context = context,
+                    title = quakeAlert.title ?: "Gempa Terkini BMKG",
+                    body = quakeAlert.body ?: "Pantau detail episentrum dan peta guncangan di AwanCuaca."
+                )
+                else -> AlertNotificationHelper.postWeatherAlert(
+                    context = context,
+                    title = "Status Aman · ${uiState.selectedCity.name}",
+                    body = "Tidak ada peringatan cuaca ekstrem atau gempa signifikan aktif saat ini."
+                )
+            }
+            viewModel.showMessage(if (posted) notifSentMsg else notifDeniedMsg)
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setAlertsNotificationEnabled(true)
+            if (pendingManualSummaryNotif) {
+                pendingManualSummaryNotif = false
+                dispatchSummaryNotification()
+            }
+        } else {
+            pendingManualSummaryNotif = false
+            viewModel.setAlertsNotificationEnabled(false)
+            viewModel.showMessage(notifDeniedMsg)
+        }
+    }
+
+    val handleToggleNotifications: (Boolean) -> Unit = { wantEnabled ->
+        if (!wantEnabled) {
+            viewModel.setAlertsNotificationEnabled(false)
+        } else if (AlertNotificationHelper.hasNotificationPermission(context)) {
+            viewModel.setAlertsNotificationEnabled(true)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setAlertsNotificationEnabled(true)
+        }
+    }
+
+    val handleSendSummaryNotification: () -> Unit = {
+        if (AlertNotificationHelper.hasNotificationPermission(context)) {
+            dispatchSummaryNotification()
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingManualSummaryNotif = true
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            dispatchSummaryNotification()
+        }
+    }
+
+    // Automatically post high-priority notification when a new unseen alert arrives
+    LaunchedEffect(uiState.pendingNotification) {
+        val pending = uiState.pendingNotification ?: return@LaunchedEffect
+        if (AlertNotificationHelper.hasNotificationPermission(context)) {
+            val posted = if (pending.isEarthquake) {
+                AlertNotificationHelper.postEarthquakeAlert(context, pending.title, pending.body)
+            } else {
+                AlertNotificationHelper.postWeatherAlert(context, pending.title, pending.body)
+            }
+            viewModel.consumePendingNotification(markPersisted = posted)
+        } else {
+            viewModel.consumePendingNotification(markPersisted = false)
+        }
+    }
 
     val fetchCurrentLocation: () -> Unit = remember(context, viewModel, myLocationLabel, gpsUnavailableMsg) {
         {
@@ -158,7 +249,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
@@ -177,7 +268,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
         if (granted) {
             fetchCurrentLocation()
         } else {
-            permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
     }
 
@@ -189,7 +280,6 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
         }
     }
 
-    // Back gesture from secondary tabs returns to Weather Dashboard
     BackHandler(enabled = activeTab != AwanTab.WEATHER) {
         activeTab = AwanTab.WEATHER
     }
@@ -218,7 +308,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                                         TabIcon(
                                             tab = tab,
                                             selected = selected,
-                                            showBadge = tab == AwanTab.ALERTS && hasActiveWeatherAlert
+                                            showBadge = tab == AwanTab.ALERTS && hasActiveAlert
                                         )
                                     },
                                     label = { Text(stringResource(tab.labelRes)) },
@@ -246,7 +336,9 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                                 contentPadding = innerPadding,
                                 viewModel = viewModel,
                                 onNavigateTab = { activeTab = it },
-                                onRequestGps = requestGpsWeather
+                                onRequestGps = requestGpsWeather,
+                                onToggleNotifications = handleToggleNotifications,
+                                onSendSummaryNotification = handleSendSummaryNotification
                             )
                         }
                     }
@@ -256,7 +348,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         bottomBar = {
                             NavigationBar(
-                                containerColor = SkyMidnight.copy(alpha = 0.72f),
+                                containerColor = SkyMidnight.copy(alpha = 0.76f),
                                 tonalElevation = 0.dp,
                                 windowInsets = WindowInsets.navigationBars
                             ) {
@@ -269,7 +361,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                                             TabIcon(
                                                 tab = tab,
                                                 selected = selected,
-                                                showBadge = tab == AwanTab.ALERTS && hasActiveWeatherAlert
+                                                showBadge = tab == AwanTab.ALERTS && hasActiveAlert
                                             )
                                         },
                                         label = { Text(stringResource(tab.labelRes)) },
@@ -293,7 +385,9 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                             contentPadding = innerPadding,
                             viewModel = viewModel,
                             onNavigateTab = { activeTab = it },
-                            onRequestGps = requestGpsWeather
+                            onRequestGps = requestGpsWeather,
+                            onToggleNotifications = handleToggleNotifications,
+                            onSendSummaryNotification = handleSendSummaryNotification
                         )
                     }
                 }
@@ -325,12 +419,14 @@ private fun TabIcon(
 @Composable
 private fun ActiveTabContent(
     activeTab: AwanTab,
-    uiState: com.example.ui.WeatherUiState,
+    uiState: WeatherUiState,
     isWideScreen: Boolean,
     contentPadding: PaddingValues,
     viewModel: WeatherViewModel,
     onNavigateTab: (AwanTab) -> Unit,
-    onRequestGps: () -> Unit
+    onRequestGps: () -> Unit,
+    onToggleNotifications: (Boolean) -> Unit,
+    onSendSummaryNotification: () -> Unit
 ) {
     when (activeTab) {
         AwanTab.WEATHER -> WeatherDashboardScreen(
@@ -340,7 +436,23 @@ private fun ActiveTabContent(
             onRefresh = { viewModel.refresh() },
             onOpenCities = { onNavigateTab(AwanTab.CITIES) },
             onRequestGps = onRequestGps,
-            onOpenAlerts = { onNavigateTab(AwanTab.ALERTS) }
+            onOpenAlerts = { onNavigateTab(AwanTab.ALERTS) },
+            onOpenGempa = { onNavigateTab(AwanTab.GEMPA) }
+        )
+
+        AwanTab.GEMPA -> GempaScreen(
+            uiState = uiState,
+            contentPadding = contentPadding,
+            onRefresh = { viewModel.refreshEarthquakes() }
+        )
+
+        AwanTab.ALERTS -> AlertsScreen(
+            uiState = uiState,
+            contentPadding = contentPadding,
+            onRefresh = { viewModel.refresh() },
+            onToggleNotifications = onToggleNotifications,
+            onSendSummaryNotification = onSendSummaryNotification,
+            onOpenGempaTab = { onNavigateTab(AwanTab.GEMPA) }
         )
 
         AwanTab.CITIES -> CitiesScreen(
@@ -353,12 +465,6 @@ private fun ActiveTabContent(
             },
             onToggleSaveCity = { viewModel.toggleSavedCity(it) },
             onRequestGps = onRequestGps
-        )
-
-        AwanTab.ALERTS -> AlertsScreen(
-            uiState = uiState,
-            contentPadding = contentPadding,
-            onRefresh = { viewModel.refresh() }
         )
     }
 }

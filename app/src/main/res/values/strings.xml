@@ -3,11 +3,12 @@
 
     <!-- Navigation -->
     <string name="nav_weather">Cuaca</string>
+    <string name="nav_quake">Gempa</string>
     <string name="nav_cities">Kota</string>
     <string name="nav_alerts">Peringatan</string>
 
     <!-- Weather Screen -->
-    <string name="action_refresh">Perbarui data cuaca</string>
+    <string name="action_refresh">Perbarui data</string>
     <string name="action_search_city">Cari kota</string>
     <string name="action_use_gps">Gunakan lokasi GPS saat ini</string>
     <string name="action_retry">Coba Lagi</string>
@@ -30,6 +31,26 @@
     <string name="unit_hpa">hPa</string>
     <string name="unit_mm">mm</string>
 
+    <!-- Earthquake Screen -->
+    <string name="quake_title">Pantau Gempa</string>
+    <string name="quake_subtitle">Data real-time BMKG InaTEWS</string>
+    <string name="quake_latest_badge">GEMPA TERBARU</string>
+    <string name="quake_tab_felt">Dirasakan (%1$d)</string>
+    <string name="quake_tab_recent">M ≥ 5.0 (%1$d)</string>
+    <string name="quake_depth">Kedalaman</string>
+    <string name="quake_coordinates">Koordinat</string>
+    <string name="quake_distance_from">± %1$,d km dari %2$s</string>
+    <string name="quake_felt_mmi">Skala Dirasakan (MMI)</string>
+    <string name="quake_shakemap_title">Peta Guncangan BMKG</string>
+    <string name="quake_shakemap_tap_zoom">Ketuk untuk perbesar</string>
+    <string name="quake_open_maps">Buka Episentrum di Maps</string>
+    <string name="quake_tsunami_warning">PERINGATAN POTENSI TSUNAMI</string>
+    <string name="quake_tsunami_safe">Tidak Berpotensi Tsunami</string>
+    <string name="quake_loading">Memuat data gempa BMKG…</string>
+    <string name="quake_error_title">Gagal Memuat Data Gempa</string>
+    <string name="quake_detail_title">Detail Gempa Bumi</string>
+    <string name="quake_close_dialog">Tutup</string>
+
     <!-- Cities Screen -->
     <string name="cities_title">Jelajah Kota</string>
     <string name="cities_subtitle">Prakiraan akurat seluruh Nusantara</string>
@@ -48,14 +69,23 @@
 
     <!-- Alerts Screen -->
     <string name="alerts_title">Peringatan Dini</string>
-    <string name="alerts_subtitle">Evaluasi cuaca ekstrem &amp; info gempa terkini</string>
+    <string name="alerts_subtitle">Evaluasi cuaca ekstrem &amp; gempa BMKG aktif</string>
     <string name="alert_weather_active">Peringatan Cuaca Ekstrem</string>
     <string name="alert_weather_safe_title">Kondisi Cuaca Aman</string>
     <string name="alert_weather_safe_body">Tidak ada peringatan cuaca ekstrem aktif untuk %1$s saat ini. Tetap pantau perubahan prakiraan per jam sebelum beraktivitas.</string>
-    <string name="alert_quake_section">Info Gempa BMKG Terkini</string>
+    <string name="alert_quake_section">Peringatan Gempa BMKG Terkini</string>
     <string name="alert_quake_safe_title">Tidak Ada Peringatan Gempa Aktif</string>
     <string name="alert_quake_safe_body">Belum ada laporan gempa signifikan atau dirasakan terbaru dari feed BMKG.</string>
+    <string name="alert_open_quake_tab">Lihat Peta Guncangan &amp; Daftar Gempa</string>
+    <string name="alert_notif_title">Notifikasi Peringatan Dini</string>
+    <string name="alert_notif_desc">Kirim notifikasi otomatis saat terdeteksi cuaca ekstrem atau gempa baru</string>
+    <string name="alert_notif_test_action">Kirim Notifikasi Ringkasan Sekarang</string>
+    <string name="alert_notif_sent">Notifikasi peringatan dikirim ke bilah status.</string>
+    <string name="alert_notif_denied">Izin notifikasi ditolak. Aktifkan di Pengaturan untuk menerima peringatan.</string>
+    <string name="alert_safety_title">Panduan Siaga Cepat</string>
     <string name="alert_source_footer">Sumber data: Quakemon API · Open-Meteo &amp; BMKG TEWS</string>
+    <string name="notification_channel_name">Peringatan Dini Cuaca &amp; Gempa</string>
+    <string name="notification_channel_desc">Notifikasi penting untuk cuaca ekstrem dan gempa bumi terkini dari BMKG.</string>
 
     <!-- States & Errors -->
     <string name="loading_weather">Memuat prakiraan cuaca…</string>

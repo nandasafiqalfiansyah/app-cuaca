@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import com.example.data.model.AlertsData
 import com.example.data.model.CityItem
+import com.example.data.model.EarthquakeSummaryData
 import com.example.data.model.SavedCity
 import com.example.data.model.WeatherForecastData
 import com.example.data.network.QuakemonApiService
@@ -16,6 +17,8 @@ class WeatherRepository(
 ) {
     val selectedCityFlow: Flow<SavedCity> = preferences.selectedCityFlow
     val savedCitiesFlow: Flow<List<SavedCity>> = preferences.savedCitiesFlow
+    val alertsNotificationEnabledFlow: Flow<Boolean> = preferences.alertsNotificationEnabledFlow
+    val lastNotifiedAlertKeyFlow: Flow<String> = preferences.lastNotifiedAlertKeyFlow
 
     suspend fun selectCity(city: SavedCity) {
         preferences.setSelectedCity(city)
@@ -23,6 +26,14 @@ class WeatherRepository(
 
     suspend fun toggleSavedCity(city: SavedCity) {
         preferences.toggleSavedCity(city)
+    }
+
+    suspend fun setAlertsNotificationEnabled(enabled: Boolean) {
+        preferences.setAlertsNotificationEnabled(enabled)
+    }
+
+    suspend fun setLastNotifiedAlertKey(key: String) {
+        preferences.setLastNotifiedAlertKey(key)
     }
 
     suspend fun fetchForecast(city: SavedCity): Result<WeatherForecastData> =
@@ -86,6 +97,18 @@ class WeatherRepository(
                     response.data
                 } else {
                     error("Evaluasi peringatan dini tidak tersedia.")
+                }
+            }
+        }
+
+    suspend fun fetchEarthquakeSummary(): Result<EarthquakeSummaryData> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val response = apiService.getEarthquakeSummary()
+                if (response.ok && response.data != null) {
+                    response.data
+                } else {
+                    error("Data gempa BMKG tidak tersedia saat ini.")
                 }
             }
         }

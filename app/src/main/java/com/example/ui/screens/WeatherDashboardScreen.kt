@@ -111,6 +111,7 @@ fun WeatherDashboardScreen(
     onOpenCities: () -> Unit,
     onRequestGps: () -> Unit,
     onOpenAlerts: () -> Unit,
+    onOpenGempa: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     PullToRefreshBox(
@@ -164,8 +165,9 @@ fun WeatherDashboardScreen(
 
                     is UiLoadState.Success -> {
                         val forecast = forecastState.data
-                        val activeAlert = forecast.alert
-                            ?: (uiState.alertsState as? UiLoadState.Success<AlertsData>)?.data?.weatherAlert
+                        val alertsData = (uiState.alertsState as? UiLoadState.Success<AlertsData>)?.data
+                        val activeAlert = forecast.alert ?: alertsData?.weatherAlert
+                        val activeQuakeAlert = alertsData?.earthquakeAlert
 
                         item(key = "hero_section") {
                             HeroWeatherSection(forecast = forecast)
@@ -176,6 +178,17 @@ fun WeatherDashboardScreen(
                                 ActiveWeatherAlertBanner(
                                     alert = activeAlert,
                                     onClick = onOpenAlerts
+                                )
+                            }
+                        }
+
+                        if (activeQuakeAlert != null) {
+                            item(key = "quake_alert_strip") {
+                                ActiveQuakeStripBanner(
+                                    magnitude = activeQuakeAlert.magnitude ?: "-",
+                                    title = activeQuakeAlert.title ?: "Gempa Terkini BMKG",
+                                    body = activeQuakeAlert.body.orEmpty(),
+                                    onClick = onOpenGempa
                                 )
                             }
                         }
@@ -469,6 +482,75 @@ private fun ActiveWeatherAlertBanner(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveQuakeStripBanner(
+    magnitude: String,
+    title: String,
+    body: String,
+    onClick: () -> Unit
+) {
+    val magVal = magnitude.replace(",", ".").toDoubleOrNull() ?: 0.0
+    val accent = magnitudeAccentColor(magVal)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        color = accent.copy(alpha = 0.16f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("dashboard_quake_alert_banner")
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = accent.copy(alpha = 0.25f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "MAG",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent
+                    )
+                    Text(
+                        text = magnitude,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimaryLight,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimaryLight,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (body.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondaryLight,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

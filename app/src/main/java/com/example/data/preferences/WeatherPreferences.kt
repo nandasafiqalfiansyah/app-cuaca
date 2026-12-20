@@ -3,6 +3,7 @@ package com.example.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -27,6 +28,8 @@ class WeatherPreferences(
     private object Keys {
         val SELECTED_CITY = stringPreferencesKey("selected_city_json")
         val SAVED_CITIES = stringPreferencesKey("saved_cities_json")
+        val ALERTS_NOTIF_ENABLED = booleanPreferencesKey("alerts_notif_enabled")
+        val LAST_NOTIFIED_ALERT_KEY = stringPreferencesKey("last_notified_alert_key")
     }
 
     val selectedCityFlow: Flow<SavedCity> = context.weatherDataStore.data.map { prefs ->
@@ -46,6 +49,14 @@ class WeatherPreferences(
         } else {
             runCatching { savedCityListAdapter.fromJson(raw) }.getOrNull().orEmpty()
         }
+    }
+
+    val alertsNotificationEnabledFlow: Flow<Boolean> = context.weatherDataStore.data.map { prefs ->
+        prefs[Keys.ALERTS_NOTIF_ENABLED] ?: false
+    }
+
+    val lastNotifiedAlertKeyFlow: Flow<String> = context.weatherDataStore.data.map { prefs ->
+        prefs[Keys.LAST_NOTIFIED_ALERT_KEY].orEmpty()
     }
 
     suspend fun setSelectedCity(city: SavedCity) {
@@ -68,6 +79,18 @@ class WeatherPreferences(
                 current.add(0, city.copy(isGps = false))
             }
             prefs[Keys.SAVED_CITIES] = savedCityListAdapter.toJson(current)
+        }
+    }
+
+    suspend fun setAlertsNotificationEnabled(enabled: Boolean) {
+        context.weatherDataStore.edit { prefs ->
+            prefs[Keys.ALERTS_NOTIF_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setLastNotifiedAlertKey(key: String) {
+        context.weatherDataStore.edit { prefs ->
+            prefs[Keys.LAST_NOTIFIED_ALERT_KEY] = key
         }
     }
 }
