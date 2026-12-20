@@ -1,0 +1,67 @@
+<resources>
+    <string name="app_name">AwanCuaca</string>
+
+    <!-- Navigation -->
+    <string name="nav_weather">Cuaca</string>
+    <string name="nav_cities">Kota</string>
+    <string name="nav_alerts">Peringatan</string>
+
+    <!-- Weather Screen -->
+    <string name="action_refresh">Perbarui data cuaca</string>
+    <string name="action_search_city">Cari kota</string>
+    <string name="action_use_gps">Gunakan lokasi GPS saat ini</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="label_feels_like">Terasa %1$d°</string>
+    <string name="label_high_low">Tertinggi %1$d° · Terendah %2$d°</string>
+    <string name="label_updated">Diperbarui %1$s</string>
+    <string name="section_hourly">Prakiraan 12 Jam</string>
+    <string name="section_daily">Prakiraan 5 Hari</string>
+    <string name="section_details">Detail Atmosfer</string>
+    <string name="label_rain_chance">Peluang hujan %1$d%%</string>
+
+    <!-- Metrics -->
+    <string name="metric_humidity">Kelembapan</string>
+    <string name="metric_wind">Angin</string>
+    <string name="metric_pressure">Tekanan Udara</string>
+    <string name="metric_cloud_cover">Tutupan Awan</string>
+    <string name="metric_precipitation">Curah Hujan</string>
+    <string name="metric_apparent">Terasa Seperti</string>
+    <string name="unit_kmh">km/j</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mm">mm</string>
+
+    <!-- Cities Screen -->
+    <string name="cities_title">Jelajah Kota</string>
+    <string name="cities_subtitle">Prakiraan akurat seluruh Nusantara</string>
+    <string name="search_placeholder">Cari kota di Indonesia atau dunia…</string>
+    <string name="action_clear_search">Hapus pencarian</string>
+    <string name="gps_card_title">Lokasi Saat Ini (GPS)</string>
+    <string name="gps_card_subtitle">Deteksi cuaca akurat di sekitar Anda</string>
+    <string name="section_saved_cities">Kota Tersimpan</string>
+    <string name="section_preset_cities">Kota Utama Indonesia</string>
+    <string name="section_search_results">Hasil Pencarian</string>
+    <string name="action_pin_city">Simpan kota</string>
+    <string name="action_unpin_city">Hapus dari tersimpan</string>
+    <string name="empty_search_title">Kota tidak ditemukan</string>
+    <string name="empty_search_subtitle">Coba kata kunci lain seperti Semarang, Malang, atau Balikpapan.</string>
+    <string name="hint_min_chars">Ketik minimal 2 huruf untuk mencari kota…</string>
+
+    <!-- Alerts Screen -->
+    <string name="alerts_title">Peringatan Dini</string>
+    <string name="alerts_subtitle">Evaluasi cuaca ekstrem &amp; info gempa terkini</string>
+    <string name="alert_weather_active">Peringatan Cuaca Ekstrem</string>
+    <string name="alert_weather_safe_title">Kondisi Cuaca Aman</string>
+    <string name="alert_weather_safe_body">Tidak ada peringatan cuaca ekstrem aktif untuk %1$s saat ini. Tetap pantau perubahan prakiraan per jam sebelum beraktivitas.</string>
+    <string name="alert_quake_section">Info Gempa BMKG Terkini</string>
+    <string name="alert_quake_safe_title">Tidak Ada Peringatan Gempa Aktif</string>
+    <string name="alert_quake_safe_body">Belum ada laporan gempa signifikan atau dirasakan terbaru dari feed BMKG.</string>
+    <string name="alert_source_footer">Sumber data: Quakemon API · Open-Meteo &amp; BMKG TEWS</string>
+
+    <!-- States & Errors -->
+    <string name="loading_weather">Memuat prakiraan cuaca…</string>
+    <string name="error_load_title">Gagal Memuat Data Cuaca</string>
+    <string name="error_network_hint">Periksa koneksi internet Anda lalu coba muat ulang.</string>
+    <string name="gps_permission_denied">Izin lokasi ditolak. Pilih kota secara manual melalui tab Kota.</string>
+    <string name="gps_unavailable">Koordinat lokasi belum tersedia. Pastikan layanan lokasi aktif.</string>
+    <string name="label_my_location">Lokasi Saya</string>
+</resources>

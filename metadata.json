@@ -1,0 +1,6 @@
+{
+  "name": "AwanCuaca",
+  "description": "Aplikasi prakiraan cuaca real-time Indonesia dengan data per jam, 5 hari, pencarian kota, dan peringatan dini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
