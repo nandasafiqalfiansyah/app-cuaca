@@ -70,6 +70,7 @@ import com.example.ui.UiLoadState
 import com.example.ui.WeatherUiState
 import com.example.ui.WeatherViewModel
 import com.example.ui.WeatherViewModelFactory
+import com.example.ui.components.AboutDataSourcesSheet
 import com.example.ui.components.DynamicSkyBackground
 import com.example.ui.screens.AlertsScreen
 import com.example.ui.screens.CitiesScreen
@@ -131,6 +132,7 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
     var activeTab by rememberSaveable { mutableStateOf(AwanTab.WEATHER) }
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingManualSummaryNotif by remember { mutableStateOf(false) }
+    var showSourcesSheet by rememberSaveable { mutableStateOf(false) }
 
     val forecastData = (uiState.forecastState as? UiLoadState.Success)?.data
     val atmosphere = remember(forecastData?.current?.icon, forecastData?.current?.isDay) {
@@ -338,7 +340,8 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                                 onNavigateTab = { activeTab = it },
                                 onRequestGps = requestGpsWeather,
                                 onToggleNotifications = handleToggleNotifications,
-                                onSendSummaryNotification = handleSendSummaryNotification
+                                onSendSummaryNotification = handleSendSummaryNotification,
+                                onOpenSources = { showSourcesSheet = true }
                             )
                         }
                     }
@@ -387,9 +390,14 @@ private fun AwanCuacaApp(viewModel: WeatherViewModel) {
                             onNavigateTab = { activeTab = it },
                             onRequestGps = requestGpsWeather,
                             onToggleNotifications = handleToggleNotifications,
-                            onSendSummaryNotification = handleSendSummaryNotification
+                            onSendSummaryNotification = handleSendSummaryNotification,
+                            onOpenSources = { showSourcesSheet = true }
                         )
                     }
+                }
+
+                if (showSourcesSheet) {
+                    AboutDataSourcesSheet(onDismiss = { showSourcesSheet = false })
                 }
             }
         }
@@ -426,7 +434,8 @@ private fun ActiveTabContent(
     onNavigateTab: (AwanTab) -> Unit,
     onRequestGps: () -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
-    onSendSummaryNotification: () -> Unit
+    onSendSummaryNotification: () -> Unit,
+    onOpenSources: () -> Unit
 ) {
     when (activeTab) {
         AwanTab.WEATHER -> WeatherDashboardScreen(
@@ -437,13 +446,15 @@ private fun ActiveTabContent(
             onOpenCities = { onNavigateTab(AwanTab.CITIES) },
             onRequestGps = onRequestGps,
             onOpenAlerts = { onNavigateTab(AwanTab.ALERTS) },
-            onOpenGempa = { onNavigateTab(AwanTab.GEMPA) }
+            onOpenGempa = { onNavigateTab(AwanTab.GEMPA) },
+            onOpenSources = onOpenSources
         )
 
         AwanTab.GEMPA -> GempaScreen(
             uiState = uiState,
             contentPadding = contentPadding,
-            onRefresh = { viewModel.refreshEarthquakes() }
+            onRefresh = { viewModel.refreshEarthquakes() },
+            onOpenSources = onOpenSources
         )
 
         AwanTab.ALERTS -> AlertsScreen(
@@ -452,7 +463,8 @@ private fun ActiveTabContent(
             onRefresh = { viewModel.refresh() },
             onToggleNotifications = onToggleNotifications,
             onSendSummaryNotification = onSendSummaryNotification,
-            onOpenGempaTab = { onNavigateTab(AwanTab.GEMPA) }
+            onOpenGempaTab = { onNavigateTab(AwanTab.GEMPA) },
+            onOpenSources = onOpenSources
         )
 
         AwanTab.CITIES -> CitiesScreen(

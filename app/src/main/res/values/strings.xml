@@ -83,9 +83,21 @@
     <string name="alert_notif_sent">Notifikasi peringatan dikirim ke bilah status.</string>
     <string name="alert_notif_denied">Izin notifikasi ditolak. Aktifkan di Pengaturan untuk menerima peringatan.</string>
     <string name="alert_safety_title">Panduan Siaga Cepat</string>
-    <string name="alert_source_footer">Sumber data: Quakemon API · Open-Meteo &amp; BMKG TEWS</string>
+    <string name="alert_source_footer">Sumber data: BMKG (InaTEWS) &amp; Open-Meteo melalui Quakemon API</string>
     <string name="notification_channel_name">Peringatan Dini Cuaca &amp; Gempa</string>
     <string name="notification_channel_desc">Notifikasi penting untuk cuaca ekstrem dan gempa bumi terkini dari BMKG.</string>
+
+    <!-- Data Source & BMKG Attribution -->
+    <string name="action_about_sources">Informasi sumber data BMKG</string>
+    <string name="source_badge_bmkg">Sumber: BMKG · InaTEWS</string>
+    <string name="source_card_title">Sumber Data Resmi</string>
+    <string name="source_bmkg_name">BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</string>
+    <string name="source_bmkg_desc">Data gempa bumi terkini, gempa M≥5.0, skala dirasakan (MMI), peta guncangan (Shakemap), serta peringatan dini tsunami bersumber dari BMKG InaTEWS.</string>
+    <string name="source_open_meteo_name">Open-Meteo &amp; Quakemon API</string>
+    <string name="source_open_meteo_desc">Data prakiraan cuaca real-time, per jam, 5 hari, pencarian kota, dan evaluasi peringatan cuaca disajikan melalui Quakemon API (gempa.ndav.my.id).</string>
+    <string name="source_open_bmkg_web">Buka Situs BMKG</string>
+    <string name="source_open_api_docs">Lihat API Docs</string>
+    <string name="source_disclaimer">Informasi ditampilkan secara real-time sesuai pembaruan feed resmi BMKG dan penyedia layanan cuaca.</string>
 
     <!-- States & Errors -->
     <string name="loading_weather">Memuat prakiraan cuaca…</string>

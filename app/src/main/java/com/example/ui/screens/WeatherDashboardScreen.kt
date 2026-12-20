@@ -83,6 +83,7 @@ import com.example.data.model.WeatherAlertItem
 import com.example.data.model.WeatherForecastData
 import com.example.ui.UiLoadState
 import com.example.ui.WeatherUiState
+import com.example.ui.components.DataSourceAttributionCard
 import com.example.ui.components.GlassCard
 import com.example.ui.components.WeatherGlyph
 import com.example.ui.components.WindCompassDial
@@ -112,6 +113,7 @@ fun WeatherDashboardScreen(
     onRequestGps: () -> Unit,
     onOpenAlerts: () -> Unit,
     onOpenGempa: () -> Unit,
+    onOpenSources: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     PullToRefreshBox(
@@ -213,13 +215,9 @@ fun WeatherDashboardScreen(
                         }
 
                         item(key = "footer_source") {
-                            Text(
-                                text = stringResource(R.string.alert_source_footer),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextMutedLight,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp, bottom = 8.dp)
+                            DataSourceAttributionCard(
+                                onOpenDetails = onOpenSources,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
                             )
                         }
                     }

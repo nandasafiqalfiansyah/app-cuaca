@@ -69,6 +69,8 @@ import com.example.data.model.EarthquakeAlertItem
 import com.example.data.model.WeatherAlertItem
 import com.example.ui.UiLoadState
 import com.example.ui.WeatherUiState
+import com.example.ui.components.BmkgSourceBadge
+import com.example.ui.components.DataSourceAttributionCard
 import com.example.ui.components.GlassCard
 import com.example.ui.theme.AccentAlertCoral
 import com.example.ui.theme.AccentCyanMist
@@ -93,6 +95,7 @@ fun AlertsScreen(
     onToggleNotifications: (Boolean) -> Unit,
     onSendSummaryNotification: () -> Unit,
     onOpenGempaTab: () -> Unit,
+    onOpenSources: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     PullToRefreshBox(
@@ -134,6 +137,8 @@ fun AlertsScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondaryLight
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            BmkgSourceBadge(onClick = onOpenSources)
                         }
                         IconButton(
                             onClick = onRefresh,
@@ -256,11 +261,9 @@ fun AlertsScreen(
                         }
 
                         item(key = "alerts_footer") {
-                            Text(
-                                text = stringResource(R.string.alert_source_footer),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextMutedLight,
-                                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                            DataSourceAttributionCard(
+                                onOpenDetails = onOpenSources,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                     }
