@@ -121,7 +121,17 @@ app/src/main/java/com/example/
 
 ---
 
-## Cara Build
+## Website Pengenalan Aplikasi (`docs/`)
+
+Selain aplikasi Android, proyek ini dilengkapi website landing page pengenalan statis siap pakai di folder `docs/` (`docs/index.html`, `docs/styles.css`, `docs/app.js`, dan `docs/assets/`):
+
+- **Pratinjau Interaktif 4 Tab Ponsel**: Pengunjung dapat mengetuk tab Cuaca, Gempa, Peringatan, dan Kota langsung pada mockup Android.
+- **Feed Live Quakemon API**: Menampilkan data cuaca 7 kota utama Indonesia dan gempa BMKG terbaru secara langsung dari `https://gempa.ndav.my.id/`.
+- **Siap Deploy ke GitHub Pages**: Setelah push ke GitHub, buka **Settings → Pages → Source: Deploy from a branch → Branch `main` / folder `/docs`**.
+
+---
+
+## Cara Build Android
 
 ```bash
 ./gradlew assembleDebug

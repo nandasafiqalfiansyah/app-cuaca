@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AwanCuaca — Prakiraan Cuaca Real-Time &amp; Pantau Gempa BMKG</title>
+  <meta
+    name="description"
+    content="AwanCuaca adalah aplikasi Android modern berbasis Jetpack Compose untuk prakiraan cuaca real-time, pantau gempa resmi BMKG InaTEWS, peta guncangan, dan peringatan dini."
+  />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="sky-backdrop" aria-hidden="true">
+    <div class="sky-orb sky-orb-sun"></div>
+    <div class="sky-orb sky-orb-cyan"></div>
+    <div class="sky-grid"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <img src="assets/logo.png" alt="Logo AwanCuaca" class="brand-logo" />
+        <div>
+          <span class="brand-name">AwanCuaca</span>
+          <span class="brand-tag">Android · BMKG &amp; Cuaca</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#fitur">Fitur</a>
+        <a href="#demo-live">Data Live</a>
+        <a href="#sumber">Sumber BMKG</a>
+        <a href="#arsitektur">Teknologi</a>
+      </nav>
+
+      <a href="#demo-live" class="btn btn-primary btn-sm">Coba Preview Live</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill-badge">
+            <span class="pulse-dot"></span>
+            <span>Sumber Resmi BMKG InaTEWS &amp; Open-Meteo</span>
+          </div>
+
+          <h1>
+            Pantau <span class="text-gradient">Cuaca Nusantara</span> &amp;
+            <span class="text-gold">Gempa BMKG</span> dalam Satu Aplikasi.
+          </h1>
+
+          <p class="hero-lead">
+            <strong>AwanCuaca</strong> menghadirkan prakiraan cuaca real-time 12 jam &amp; 5 hari dengan
+            latar langit dinamis, pantauan gempa bumi resmi BMKG lengkap dengan peta guncangan
+            (<em>Shakemap</em>), serta notifikasi peringatan dini otomatis untuk Android.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#demo-live" class="btn btn-primary">
+              Lihat Data Real-Time
+            </a>
+            <a href="https://gempa.ndav.my.id/" target="_blank" rel="noopener noreferrer" class="btn btn-glass">
+              Dokumentasi Quakemon API
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-item">
+              <span class="stat-num">12 Jam</span>
+              <span class="stat-label">Kurva Suhu &amp; Peluang Hujan</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-num">5 Hari</span>
+              <span class="stat-label">Rentang Suhu Harian</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-num">InaTEWS</span>
+              <span class="stat-label">Gempa &amp; Shakemap BMKG</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Android Phone Showcase -->
+        <div class="hero-device-wrap">
+          <div class="phone-frame" aria-label="Pratinjau interaktif antarmuka aplikasi Android AwanCuaca">
+            <div class="phone-notch"></div>
+
+            <div class="phone-screen" id="phoneScreen">
+              <div class="phone-status-bar">
+                <span id="phoneClock">13:45</span>
+                <span>AwanCuaca</span>
+              </div>
+
+              <!-- Dynamic Phone Tab Content -->
+              <div class="phone-body" id="phoneBody">
+                <!-- Populated & updated interactively by app.js -->
+              </div>
+
+              <div class="phone-nav" role="tablist" aria-label="Pratinjau tab aplikasi">
+                <button class="phone-tab active" data-tab="cuaca" role="tab" aria-selected="true">
+                  <span class="tab-dot">☀</span>
+                  <span>Cuaca</span>
+                </button>
+                <button class="phone-tab" data-tab="gempa" role="tab" aria-selected="false">
+                  <span class="tab-dot">◎</span>
+                  <span>Gempa</span>
+                </button>
+                <button class="phone-tab" data-tab="peringatan" role="tab" aria-selected="false">
+                  <span class="tab-dot">⚠</span>
+                  <span>Peringatan</span>
+                </button>
+                <button class="phone-tab" data-tab="kota" role="tab" aria-selected="false">
+                  <span class="tab-dot">⌖</span>
+                  <span>Kota</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="device-caption">Ketuk tab pada layar ponsel di atas untuk menjelajahi 4 layar utama aplikasi.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live API Interactive Preview Section -->
+    <section id="demo-live" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">DATA LANGSUNG DARI QUAKEMON API</span>
+          <h2>Coba Feed Cuaca &amp; Gempa BMKG Secara Langsung</h2>
+          <p>
+            Pilih kota utama Indonesia untuk melihat data cuaca real-time sekaligus pantauan gempa
+            terkini yang juga digunakan di dalam aplikasi Android AwanCuaca.
+          </p>
+        </div>
+
+        <div class="city-chips" id="cityChips" role="group" aria-label="Pilih kota Indonesia">
+          <button class="city-chip active" data-city="jakarta">Jakarta</button>
+          <button class="city-chip" data-city="bandung">Bandung</button>
+          <button class="city-chip" data-city="surabaya">Surabaya</button>
+          <button class="city-chip" data-city="yogyakarta">Yogyakarta</button>
+          <button class="city-chip" data-city="denpasar">Denpasar</button>
+          <button class="city-chip" data-city="medan">Medan</button>
+          <button class="city-chip" data-city="makassar">Makassar</button>
+        </div>
+
+        <div class="live-grid">
+          <article class="glass-panel live-weather-card" id="liveWeatherCard">
+            <div class="panel-header">
+              <div>
+                <span class="panel-eyebrow">CUACA SAAT INI</span>
+                <h3 id="liveCityName">Jakarta, DKI Jakarta</h3>
+              </div>
+              <span class="live-pill" id="liveWeatherStatus">Memuat data…</span>
+            </div>
+
+            <div class="live-temp-row">
+              <div class="live-temp-main" id="liveTemp">--°</div>
+              <div class="live-temp-meta">
+                <div class="live-condition" id="liveCondition">Menghubungi API…</div>
+                <div class="live-feels" id="liveFeels">Terasa --° · Kelembapan --%</div>
+              </div>
+            </div>
+
+            <div class="live-metrics-row" id="liveMetricsRow">
+              <div class="mini-metric">
+                <span>Angin</span>
+                <strong id="liveWind">-- km/j</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Tekanan</span>
+                <strong id="livePressure">-- hPa</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Tutupan Awan</span>
+                <strong id="liveCloud">--%</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Curah Hujan</span>
+                <strong id="livePrecip">-- mm</strong>
+              </div>
+            </div>
+
+            <div class="live-daily-strip" id="liveDailyStrip"></div>
+          </article>
+
+          <article class="glass-panel live-quake-card" id="liveQuakeCard">
+            <div class="panel-header">
+              <div>
+                <span class="panel-eyebrow">BMKG INATEWS · GEMPA TERBARU</span>
+                <h3 id="liveQuakeRegion">Memuat info gempa…</h3>
+              </div>
+              <div class="mag-pill" id="liveQuakeMag">M --</div>
+            </div>
+
+            <div class="quake-meta-grid">
+              <div class="mini-metric">
+                <span>Waktu (WIB)</span>
+                <strong id="liveQuakeTime">--</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Kedalaman</span>
+                <strong id="liveQuakeDepth">--</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Koordinat</span>
+                <strong id="liveQuakeCoord">--</strong>
+              </div>
+              <div class="mini-metric">
+                <span>Potensi Tsunami</span>
+                <strong id="liveQuakeTsunami">--</strong>
+              </div>
+            </div>
+
+            <div class="quake-felt-box" id="liveQuakeFeltWrap" hidden>
+              <span class="felt-label">Skala Dirasakan (MMI):</span>
+              <span id="liveQuakeFelt">--</span>
+            </div>
+
+            <div class="quake-actions-row">
+              <a id="liveQuakeMaps" href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+                Buka Episentrum di Maps
+              </a>
+              <a href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-mint btn-sm">
+                Sumber: BMKG
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Features Section -->
+    <section id="fitur" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">DIRANCANG UNTUK PENGALAMAN PREMIUM</span>
+          <h2>Fitur Lengkap dalam Antarmuka Kaca Atmosfer</h2>
+        </div>
+
+        <div class="bento-grid">
+          <article class="glass-panel bento-card bento-wide">
+            <div class="feature-icon icon-gold">☀</div>
+            <h3>Langit Dinamis &amp; Prakiraan Mendalam</h3>
+            <p>
+              Canvas latar belakang bereaksi otomatis terhadap kondisi langit (cerah, berawan, gerimis,
+              hujan deras, badai petir) dan siklus siang/malam. Dilengkapi grafik kurva suhu 12 jam,
+              bar rentang suhu 5 hari, serta kompas arah angin interaktif.
+            </p>
+          </article>
+
+          <article class="glass-panel bento-card">
+            <div class="feature-icon icon-coral">◎</div>
+            <h3>Pantau Gempa BMKG &amp; Shakemap</h3>
+            <p>
+              Animasi pulsa episentrum sesuai magnitudo, pratinjau Peta Guncangan (<em>Shakemap</em>)
+              BMKG yang dapat diperbesar, daftar gempa dirasakan (MMI) &amp; M ≥ 5.0, serta estimasi jarak
+              dari kota Anda.
+            </p>
+          </article>
+
+          <article class="glass-panel bento-card">
+            <div class="feature-icon icon-cyan">⚠</div>
+            <h3>Pusat Peringatan Dini &amp; Notifikasi</h3>
+            <p>
+              Radar status <strong>SIAGA / WASPADA / AMAN</strong>, notifikasi sistem Android berprioritas
+              tinggi otomatis saat muncul cuaca ekstrem atau gempa baru, plus panduan siaga cepat.
+            </p>
+          </article>
+
+          <article class="glass-panel bento-card bento-wide archipelago-card">
+            <img src="assets/archipelago.jpg" alt="Ilustrasi kepulauan Indonesia di bawah awan senja" class="archipelago-bg" />
+            <div class="archipelago-overlay">
+              <div class="feature-icon icon-mint">⌖</div>
+              <h3>Jelajah Seluruh Nusantara &amp; Deteksi GPS</h3>
+              <p>
+                Cari kota mana pun di Indonesia maupun dunia secara instan, simpan kota favorit secara
+                persisten dengan Jetpack DataStore, atau deteksi cuaca presisi di koordinat Anda lewat GPS.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Official Sources & BMKG Attribution Section -->
+    <section id="sumber" class="section">
+      <div class="container">
+        <div class="glass-panel sources-panel">
+          <div class="sources-head">
+            <span class="eyebrow-mint">TRANSPARANSI SUMBER DATA</span>
+            <h2>Didukung Data Resmi BMKG &amp; Open-Meteo</h2>
+            <p>
+              Seluruh informasi kegempaan dan prakiraan cuaca di dalam AwanCuaca mencantumkan atribusi
+              sumber resmi secara transparan di setiap layar aplikasi.
+            </p>
+          </div>
+
+          <div class="sources-grid">
+            <div class="source-box source-bmkg">
+              <div class="source-badge">Sumber Resmi Kegempaan</div>
+              <h3>BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</h3>
+              <p>
+                Feed real-time <strong>InaTEWS</strong> untuk gempa bumi terbaru, daftar gempa signifikan
+                M ≥ 5.0, laporan intensitas dirasakan (MMI), peta guncangan (<em>Shakemap</em>), dan status
+                potensi tsunami.
+              </p>
+              <a href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer" class="source-link">
+                Kunjungi bmkg.go.id →
+              </a>
+            </div>
+
+            <div class="source-box">
+              <div class="source-badge source-badge-cyan">Cuaca &amp; Agregator API</div>
+              <h3>Open-Meteo &amp; Quakemon API</h3>
+              <p>
+                Prakiraan cuaca real-time, per jam, 5 hari, geocoding pencarian kota, serta mesin evaluasi
+                peringatan dini cuaca dan gempa disajikan bersih melalui REST API publik
+                <code>gempa.ndav.my.id</code>.
+              </p>
+              <a href="https://gempa.ndav.my.id/api/openapi.json" target="_blank" rel="noopener noreferrer" class="source-link">
+                Lihat Spesifikasi OpenAPI →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tech Stack Section -->
+    <section id="arsitektur" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">ARSITEKTUR ANDROID MODERN</span>
+          <h2>Dibangun dengan Stack Jetpack Terbaru</h2>
+        </div>
+
+        <div class="tech-grid">
+          <div class="tech-chip"><strong>Kotlin + Coroutines</strong><span>Asinkron &amp; Flow</span></div>
+          <div class="tech-chip"><strong>Jetpack Compose M3</strong><span>Edge-to-Edge &amp; Adaptif</span></div>
+          <div class="tech-chip"><strong>MVVM + StateFlow</strong><span>Arsitektur Bersih</span></div>
+          <div class="tech-chip"><strong>Retrofit 2 + Moshi</strong><span>KSP Codegen JSON</span></div>
+          <div class="tech-chip"><strong>Coil Compose</strong><span>BMKG Shakemap Loader</span></div>
+          <div class="tech-chip"><strong>DataStore Preferences</strong><span>Simpan Kota &amp; Preferensi</span></div>
+          <div class="tech-chip"><strong>FusedLocation</strong><span>Deteksi GPS Presisi</span></div>
+          <div class="tech-chip"><strong>NotificationCompat</strong><span>Peringatan Dini Android 13+</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="Logo AwanCuaca" class="footer-logo" />
+        <div>
+          <strong>AwanCuaca</strong>
+          <p>Aplikasi Prakiraan Cuaca &amp; Pantau Gempa BMKG untuk Android.</p>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>Sumber data: BMKG (InaTEWS) &amp; Open-Meteo melalui Quakemon API</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
